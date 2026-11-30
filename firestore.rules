@@ -1,0 +1,268 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isEmailVerified() && request.auth.uid == userId;
+    }
+
+    function isValidDiecast(data, userId, diecastId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'brand', 'make', 'model', 'year', 'scale',
+          'barcode', 'condition', 'purchasePriceInr', 'marketValueInr',
+          'purchaseDate', 'notes', 'thumbnailUrl', 'photoCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'brand', 'make', 'model', 'year', 'scale',
+          'barcode', 'condition', 'purchasePriceInr', 'marketValueInr',
+          'purchaseDate', 'notes', 'thumbnailUrl', 'photoCount',
+          'colorName', 'colorHex', 'editionTier', 'serialNumber',
+          'bodyStyle', 'storageLocation', 'isWishlist',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == diecastId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 60
+        && data.make is string && data.make.size() >= 1 && data.make.size() <= 80
+        && data.model is string && data.model.size() >= 1 && data.model.size() <= 120
+        && (data.year is int || data.year is float) && data.year >= 1900 && data.year <= 2100
+        && data.scale is string && data.scale.size() >= 1 && data.scale.size() <= 20
+        && data.barcode is string && data.barcode.size() <= 64
+        && data.condition is string && data.condition in ['Carded', 'Loose', 'Boxed', 'Mint']
+        && (data.purchasePriceInr is int || data.purchasePriceInr is float) && data.purchasePriceInr >= 0 && data.purchasePriceInr <= 100000000
+        && (data.marketValueInr is int || data.marketValueInr is float) && data.marketValueInr >= 0 && data.marketValueInr <= 100000000
+        && data.purchaseDate is string && data.purchaseDate.size() <= 32
+        && data.notes is string && data.notes.size() <= 1000
+        && data.thumbnailUrl is string && data.thumbnailUrl.size() <= 180000
+        && (data.photoCount is int || data.photoCount is float) && data.photoCount >= 0 && data.photoCount <= 20
+        && (!('colorName' in data) || (data.colorName is string && data.colorName.size() <= 40))
+        && (!('colorHex' in data) || (data.colorHex is string && data.colorHex.size() <= 16))
+        && (!('editionTier' in data) || (data.editionTier is string && data.editionTier in [
+          'Standard', 'Premium', 'Chase / STH', 'Limited / Numbered', 'Custom / Wheel Swap', 'Error'
+        ]))
+        && (!('serialNumber' in data) || (data.serialNumber is string && data.serialNumber.size() <= 32))
+        && (!('bodyStyle' in data) || (data.bodyStyle is string && data.bodyStyle in [
+          'Sports / Coupe', 'GT3 / Race Wing', 'Muscle / Classic', 'JDM Hatch / Wagon', '4x4 / Off-Road', 'Supercar / Prototype'
+        ]))
+        && (!('storageLocation' in data) || (data.storageLocation is string && data.storageLocation.size() <= 60))
+        && (!('isWishlist' in data) || (data.isWishlist is bool))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPhoto(data, userId, diecastId, photoId) {
+      return data.keys().hasAll(['id', 'ownerId', 'diecastId', 'dataUrl', 'caption', 'isPrimary', 'order', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'diecastId', 'dataUrl', 'caption', 'isPrimary', 'order', 'createdAt'])
+        && data.id is string && data.id == photoId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.diecastId is string && data.diecastId == diecastId && isValidId(data.diecastId)
+        && data.dataUrl is string && data.dataUrl.size() >= 1 && data.dataUrl.size() <= 450000
+        && data.caption is string && data.caption.size() <= 160
+        && data.isPrimary is bool
+        && (data.order is int || data.order is float) && data.order >= 0 && data.order <= 50
+        && data.createdAt is timestamp;
+    }
+
+    function isValidValuationSnapshot(data, userId, snapshotId) {
+      return data.keys().hasAll(['id', 'ownerId', 'recordedDate', 'totalPurchaseInr', 'totalMarketInr', 'itemCount', 'note', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'recordedDate', 'totalPurchaseInr', 'totalMarketInr', 'itemCount', 'note', 'createdAt'])
+        && data.id is string && data.id == snapshotId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.recordedDate is string && data.recordedDate.size() >= 4 && data.recordedDate.size() <= 32
+        && (data.totalPurchaseInr is int || data.totalPurchaseInr is float) && data.totalPurchaseInr >= 0 && data.totalPurchaseInr <= 10000000000
+        && (data.totalMarketInr is int || data.totalMarketInr is float) && data.totalMarketInr >= 0 && data.totalMarketInr <= 10000000000
+        && (data.itemCount is int || data.itemCount is float) && data.itemCount >= 0 && data.itemCount <= 100000
+        && data.note is string && data.note.size() <= 160
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPreferences(data, userId, prefId) {
+      return data.keys().hasAll(['id', 'ownerId', 'customBrands', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'customBrands', 'updatedAt'])
+        && data.id is string && data.id == prefId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.customBrands is list && data.customBrands.size() <= 30
+        && (data.customBrands.size() == 0 || data.customBrands[0] is string)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGoal(data, userId, goalId) {
+      return data.keys().hasAll(['id', 'ownerId', 'title', 'type', 'targetAmount', 'brandFilter', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'title', 'type', 'targetAmount', 'brandFilter', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == goalId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.type is string && data.type in ['total_count', 'target_value']
+        && (data.targetAmount is int || data.targetAmount is float) && data.targetAmount > 0 && data.targetAmount <= 10000000000
+        && data.brandFilter is string && data.brandFilter.size() >= 1 && data.brandFilter.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/diecasts/{diecastId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(diecastId);
+      allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(diecastId)
+        && isValidDiecast(incoming(), userId, diecastId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(diecastId)
+        && isValidDiecast(incoming(), userId, diecastId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'brand', 'make', 'model', 'year', 'scale', 'barcode', 'condition',
+          'purchasePriceInr', 'marketValueInr', 'purchaseDate', 'notes',
+          'thumbnailUrl', 'photoCount',
+          'colorName', 'colorHex', 'editionTier', 'serialNumber',
+          'bodyStyle', 'storageLocation', 'isWishlist',
+          'updatedAt'
+        ]);
+      allow delete: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(diecastId)
+        && existing().ownerId == request.auth.uid;
+
+      match /photos/{photoId} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(diecastId)
+          && isValidId(photoId)
+          && exists(/databases/$(database)/documents/users/$(userId)/diecasts/$(diecastId))
+          && get(/databases/$(database)/documents/users/$(userId)/diecasts/$(diecastId)).data.ownerId == request.auth.uid;
+        allow list: if isVerifiedOwner(userId)
+          && resource.data.ownerId == request.auth.uid
+          && resource.data.diecastId == diecastId;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(diecastId)
+          && isValidId(photoId)
+          && isValidPhoto(incoming(), userId, diecastId, photoId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/diecasts/$(diecastId))
+          && getAfter(/databases/$(database)/documents/users/$(userId)/diecasts/$(diecastId)).data.ownerId == request.auth.uid;
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(diecastId)
+          && isValidId(photoId)
+          && isValidPhoto(incoming(), userId, diecastId, photoId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().diecastId == existing().diecastId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['caption', 'isPrimary', 'order'])
+          && exists(/databases/$(database)/documents/users/$(userId)/diecasts/$(diecastId))
+          && get(/databases/$(database)/documents/users/$(userId)/diecasts/$(diecastId)).data.ownerId == request.auth.uid;
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(diecastId)
+          && isValidId(photoId)
+          && existing().ownerId == request.auth.uid
+          && exists(/databases/$(database)/documents/users/$(userId)/diecasts/$(diecastId))
+          && get(/databases/$(database)/documents/users/$(userId)/diecasts/$(diecastId)).data.ownerId == request.auth.uid;
+      }
+    }
+
+    match /users/{userId}/valuationHistory/{snapshotId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(snapshotId);
+      allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(snapshotId)
+        && isValidValuationSnapshot(incoming(), userId, snapshotId)
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(snapshotId)
+        && isValidValuationSnapshot(incoming(), userId, snapshotId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'totalPurchaseInr', 'totalMarketInr', 'itemCount', 'note'
+        ]);
+      allow delete: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(snapshotId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /users/{userId}/preferences/{prefId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(prefId);
+      allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(prefId)
+        && isValidPreferences(incoming(), userId, prefId)
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(prefId)
+        && isValidPreferences(incoming(), userId, prefId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['customBrands', 'updatedAt']);
+      allow delete: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(prefId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /users/{userId}/goals/{goalId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(goalId);
+      allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(goalId)
+        && isValidGoal(incoming(), userId, goalId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(goalId)
+        && isValidGoal(incoming(), userId, goalId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'type', 'targetAmount', 'brandFilter', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(goalId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

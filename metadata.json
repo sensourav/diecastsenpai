@@ -1,0 +1,6 @@
+{
+  "name": "DiecastSenpai",
+  "description": "1:64 diecast collection manager with cloud sync, offline PWA mode, camera photo gallery, barcode scanner, INR valuation analytics, bulk editing, and CSV export.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

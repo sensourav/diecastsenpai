@@ -1,0 +1,340 @@
+{
+  "entities": {
+    "DiecastModel": {
+      "title": "DiecastModel",
+      "description": "A cataloged diecast scale model car owned by a collector.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "brand": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "make": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "year": {
+          "type": "number"
+        },
+        "scale": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "barcode": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "condition": {
+          "type": "string",
+          "enum": ["Carded", "Loose", "Boxed", "Mint"]
+        },
+        "purchasePriceInr": {
+          "type": "number"
+        },
+        "marketValueInr": {
+          "type": "number"
+        },
+        "purchaseDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "maxLength": 180000
+        },
+        "photoCount": {
+          "type": "number"
+        },
+        "colorName": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "colorHex": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "editionTier": {
+          "type": "string",
+          "enum": [
+            "Standard",
+            "Premium",
+            "Chase / STH",
+            "Limited / Numbered",
+            "Custom / Wheel Swap",
+            "Error"
+          ]
+        },
+        "serialNumber": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "bodyStyle": {
+          "type": "string",
+          "enum": [
+            "Sports / Coupe",
+            "GT3 / Race Wing",
+            "Muscle / Classic",
+            "JDM Hatch / Wagon",
+            "4x4 / Off-Road",
+            "Supercar / Prototype"
+          ]
+        },
+        "storageLocation": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "isWishlist": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "brand",
+        "make",
+        "model",
+        "year",
+        "scale",
+        "barcode",
+        "condition",
+        "purchasePriceInr",
+        "marketValueInr",
+        "purchaseDate",
+        "notes",
+        "thumbnailUrl",
+        "photoCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DiecastPhoto": {
+      "title": "DiecastPhoto",
+      "description": "A compressed gallery photo attached to a diecast model.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "diecastId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dataUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 450000
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "isPrimary": {
+          "type": "boolean"
+        },
+        "order": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "diecastId",
+        "dataUrl",
+        "caption",
+        "isPrimary",
+        "order",
+        "createdAt"
+      ]
+    },
+    "ValuationSnapshot": {
+      "title": "ValuationSnapshot",
+      "description": "A point-in-time INR valuation summary for portfolio history charts.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recordedDate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "totalPurchaseInr": {
+          "type": "number"
+        },
+        "totalMarketInr": {
+          "type": "number"
+        },
+        "itemCount": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "recordedDate",
+        "totalPurchaseInr",
+        "totalMarketInr",
+        "itemCount",
+        "note",
+        "createdAt"
+      ]
+    },
+    "CollectorPreferences": {
+      "title": "CollectorPreferences",
+      "description": "User-level collector preferences synced across devices.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customBrands": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "customBrands", "updatedAt"]
+    },
+    "CollectionGoal": {
+      "title": "CollectionGoal",
+      "description": "A user-defined diecast collection milestone (total count or target market value).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "type": {
+          "type": "string",
+          "enum": ["total_count", "target_value"]
+        },
+        "targetAmount": {
+          "type": "number"
+        },
+        "brandFilter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "type",
+        "targetAmount",
+        "brandFilter",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/diecasts/{diecastId}": {
+      "schema": { "$ref": "#/entities/DiecastModel" },
+      "description": "Owner-scoped collection of diecast scale models."
+    },
+    "/users/{userId}/diecasts/{diecastId}/photos/{photoId}": {
+      "schema": { "$ref": "#/entities/DiecastPhoto" },
+      "description": "Compressed gallery photos belonging to a specific diecast model."
+    },
+    "/users/{userId}/valuationHistory/{snapshotId}": {
+      "schema": { "$ref": "#/entities/ValuationSnapshot" },
+      "description": "Daily INR valuation snapshots for portfolio value over time."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/CollectorPreferences" },
+      "description": "Collector preferences including custom diecast brands."
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/CollectionGoal" },
+      "description": "Owner-scoped collection milestone goals for count and target value."
+    }
+  }
+}
